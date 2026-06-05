@@ -1,0 +1,38 @@
+# Không đưa mẫu mã độc hoặc file thực thi lên kho công khai
+dataset/raw/
+samples/malware/
+malware/
+*.exe
+*.dll
+*.sys
+*.scr
+*.com
+*.bin
+*.msi
+*.zip
+*.7z
+*.rar
+
+# Dữ liệu động và sản phẩm phân tích có thể lớn hoặc nhạy cảm
+dataset/dynamic_logs/
+*.pcap
+*.pcapng
+*.evtx
+*.dmp
+*.log
+models/*.pkl
+models/*.joblib
+
+# Môi trường Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# File tạm và cấu hình trình soạn thảo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tmp
+~$*
