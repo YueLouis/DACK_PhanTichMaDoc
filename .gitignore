@@ -36,3 +36,7 @@ Thumbs.db
 .vscode/
 *.tmp
 ~$*
+
+# Artifact xuất từ bản kịch bản cũ, không dùng trong bản chốt
+nguyentactrinhbay/docs/kich-ban-thuc-te-nhom05.html
+nguyentactrinhbay/docs/kich-ban-thuc-te-nhom05.pdf
