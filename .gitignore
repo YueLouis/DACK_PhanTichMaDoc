@@ -28,6 +28,9 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+machine_learning/.venv/
+machine_learning/models/*.joblib
+.qa/
 
 # File tạm và cấu hình trình soạn thảo
 .DS_Store

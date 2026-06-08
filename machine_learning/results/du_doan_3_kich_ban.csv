@@ -1,0 +1,4 @@
+sample_id,source_type,nhan_thuc_te,du_doan,du_doan_dung,xac_suat_benign,xac_suat_email_dropper,xac_suat_ransomware_wiper,xac_suat_usb_worm
+OBS_EMAIL_001,observed_lab,email_dropper,email_dropper,True,0.029383928571428575,0.9690089285714285,0.001607142857142857,0.0
+OBS_USB_001,observed_lab,usb_worm,usb_worm,True,0.0025,0.008333333333333333,0.0,0.9891666666666665
+OBS_RANSOM_001,observed_lab,ransomware_wiper,ransomware_wiper,True,0.0,0.0,1.0,0.0

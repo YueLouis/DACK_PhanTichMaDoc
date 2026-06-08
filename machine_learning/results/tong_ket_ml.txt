@@ -1,0 +1,21 @@
+TỔNG KẾT MACHINE LEARNING - NHÓM 05
+
+Số mẫu huấn luyện/kiểm thử: 600/200
+Nguồn dataset: dữ liệu mô phỏng có biến thiên, seed=42.
+Ba mẫu OBS_* là đặc trưng quan sát từ lab, chỉ dùng để dự đoán minh họa.
+
+SO SÁNH MÔ HÌNH
+          cau_hinh  so_dac_trung  accuracy  macro_precision  macro_recall  macro_f1
+ ket_hop_tinh_dong            20     0.995         0.995098         0.995  0.994999
+chi_dac_trung_dong            14     0.975         0.977273         0.975  0.975313
+chi_dac_trung_tinh             6     0.815         0.817114         0.815  0.814359
+
+DỰ ĐOÁN BA KỊCH BẢN
+     sample_id  source_type     nhan_thuc_te          du_doan  du_doan_dung  xac_suat_benign  xac_suat_email_dropper  xac_suat_ransomware_wiper  xac_suat_usb_worm
+ OBS_EMAIL_001 observed_lab    email_dropper    email_dropper          True         0.029384                0.969009                   0.001607           0.000000
+   OBS_USB_001 observed_lab         usb_worm         usb_worm          True         0.002500                0.008333                   0.000000           0.989167
+OBS_RANSOM_001 observed_lab ransomware_wiper ransomware_wiper          True         0.000000                0.000000                   1.000000           0.000000
+
+GIỚI HẠN
+Các chỉ số này đánh giá proof-of-concept trên dataset mô phỏng,
+không được diễn giải là độ chính xác trên malware ngoài thực tế.

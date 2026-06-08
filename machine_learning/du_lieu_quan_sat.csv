@@ -1,0 +1,4 @@
+sample_id,source_type,scenario_family,double_extension,suspicious_name_count,autorun_present,lnk_artifact_count,script_marker_count,binary_marker_count,dropped_file_count,dns_query_count,http_request_count,process_create_count,registry_write_count,persistence_artifact_count,network_share_copy_count,file_create_count,file_overwrite_count,file_rename_count,note_file_created,destructive_command_marker_count,impacted_directory_count,fake_exfil_bytes
+OBS_EMAIL_001,observed_lab,email_dropper,1,1,0,0,1,1,4,3,3,1,4,1,0,0,0,0,0,0,0,196
+OBS_USB_001,observed_lab,usb_worm,2,6,1,1,0,3,0,1,1,0,4,0,9,0,0,0,0,0,3,0
+OBS_RANSOM_001,observed_lab,ransomware_wiper,0,0,0,0,0,0,0,0,0,0,5,0,0,90,90,90,1,2,3,0

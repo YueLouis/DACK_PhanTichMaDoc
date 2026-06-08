@@ -353,9 +353,36 @@ Trả lời:
 
 > ML nằm ở giai đoạn sau khi nhóm trích xuất đặc trưng tĩnh và đặc trưng động. Mỗi mẫu được biểu diễn thành một dòng dữ liệu gồm các đặc trưng như entropy, số API đáng ngờ, số truy vấn DNS, số yêu cầu HTTP, số file bị tạo/đổi tên và số registry write. Sau đó nhóm dùng Random Forest để học từ các mẫu đã có nhãn và dự đoán mẫu mới là benign, suspicious hay malware-like.
 
-## 9. Kết luận tiến độ
+## 9. Cập nhật kết quả ngày 08/06/2026
 
-Hiện tại:
+Phần Machine Learning đã được triển khai và chạy trên Ubuntu 20.04:
+
+```text
+Thư mục: /home/ubuntu/anma-ml/machine_learning
+Python: 3.8.10
+Mô hình: RandomForestClassifier
+Dataset: 800 mẫu mô phỏng có biến thiên
+Train/Test: 600/200
+Nhãn: benign, email_dropper, usb_worm, ransomware_wiper
+```
+
+Kết quả:
+
+```text
+Chỉ tĩnh: Accuracy 81,50% - Macro F1 81,44%
+Chỉ động: Accuracy 97,50% - Macro F1 97,53%
+Kết hợp: Accuracy 99,50% - Macro F1 99,50%
+```
+
+Ba mẫu quan sát từ lab đều được dự đoán đúng:
+
+```text
+OBS_EMAIL_001 -> email_dropper -> 96,90%
+OBS_USB_001 -> usb_worm -> 98,92%
+OBS_RANSOM_001 -> ransomware_wiper -> 100,00%
+```
+
+Tình trạng hiện tại:
 
 ```text
 Lab: XONG
@@ -363,20 +390,15 @@ INetSim: XONG
 Cô lập mạng: XONG
 Snapshot: XONG
 3 kịch bản: XONG
-Log mô phỏng an toàn: XONG
+Log và feature CSV: XONG
+Dataset ML: XONG
+Huấn luyện Random Forest: XONG
+So sánh tĩnh/động/kết hợp: XONG
+Ma trận nhầm lẫn: XONG
+Feature importance: XONG
+Dự đoán 3 kịch bản: XONG
 ```
 
-Còn cần làm:
+Giới hạn:
 
-```text
-Trích xuất đặc trưng tĩnh
-Phân tích log động
-File đặc trưng CSV cuối cùng
-Mô hình học máy
-Đánh giá mô hình
-Báo cáo/slide
-```
-
-Nói ngắn gọn:
-
-> Nhóm đang đúng hướng, nhưng mới xong phần môi trường và dữ liệu động. Để hoàn chỉnh đề tài, bước tiếp theo bắt buộc là biến kết quả phân tích thành bảng đặc trưng CSV và huấn luyện mô hình ML.
+> Dataset huấn luyện là dữ liệu mô phỏng có biến thiên. Kết quả phù hợp để chứng minh pipeline kỹ thuật nhưng không được diễn giải là hiệu năng trên malware ngoài thực tế. Đặc trưng tĩnh hiện tại tập trung vào tên, phần mở rộng và artifact; PE entropy, sections và imports là hướng phát triển tiếp theo.

@@ -1,0 +1,10 @@
+                  precision    recall  f1-score   support
+
+          benign     0.9804    1.0000    0.9901        50
+   email_dropper     1.0000    1.0000    1.0000        50
+ransomware_wiper     1.0000    0.9800    0.9899        50
+        usb_worm     1.0000    1.0000    1.0000        50
+
+        accuracy                         0.9950       200
+       macro avg     0.9951    0.9950    0.9950       200
+    weighted avg     0.9951    0.9950    0.9950       200

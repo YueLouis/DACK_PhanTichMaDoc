@@ -4,7 +4,7 @@
 
 Nhóm 05 xây dựng lab phân tích mã độc theo hướng kết hợp:
 
-- **Đặc trưng tĩnh**: hash, kích thước file, entropy, PE section, import API, strings, tên file đáng ngờ.
+- **Đặc trưng tĩnh/ngữ cảnh**: phần mở rộng kép, tên file đáng ngờ, `autorun.inf`, shortcut, script marker và binary marker.
 - **Đặc trưng động**: DNS/HTTP, tiến trình, file, registry, persistence, số lượng file bị tác động, timeline hành vi.
 
 Điểm chốt của bản hiện tại: nhóm chỉ giữ **3 kịch bản chính**, nhưng nâng thành các case có tác động rõ ràng hơn. Các kịch bản này **không phá VM thật**, nhưng tạo đủ artifact để phân tích như incident thật.
@@ -90,11 +90,40 @@ sudo grep -Ei "group05|invoice|usb-sync|api-checkin|cdn-invoice" /var/log/inetsi
 
 | Nhóm | Đặc trưng |
 | --- | --- |
-| Tĩnh/ngữ cảnh | `double_extension`, `suspicious_name_count`, `autorun_present` |
-| Mạng | `dns_query_count`, `http_request_count`, `requested_domain` |
-| Host behavior | `process_create_count`, `dropped_file_count`, `registry_write_count`, `persistence_artifact_count` |
-| Impact | `file_create_count`, `file_overwrite_count`, `file_rename_count`, `note_file_created`, `destructive_command_marker_count` |
-| Nhãn | `risk_label`: `high`, `critical` |
+| Tĩnh/ngữ cảnh | `double_extension`, `suspicious_name_count`, `autorun_present`, `lnk_artifact_count`, `script_marker_count`, `binary_marker_count` |
+| Mạng | `dns_query_count`, `http_request_count`, `fake_exfil_bytes` |
+| Host behavior | `process_create_count`, `dropped_file_count`, `registry_write_count`, `persistence_artifact_count`, `network_share_copy_count` |
+| Impact | `file_create_count`, `file_overwrite_count`, `file_rename_count`, `note_file_created`, `destructive_command_marker_count`, `impacted_directory_count` |
+| Nhãn | `benign`, `email_dropper`, `usb_worm`, `ransomware_wiper` |
+
+## Machine Learning đã hoàn thành
+
+Nhóm dùng Random Forest để so sánh ba cấu hình trên dataset proof-of-concept gồm 800 mẫu mô phỏng có biến thiên:
+
+| Cấu hình | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| Chỉ đặc trưng tĩnh/ngữ cảnh | 81,50% | 81,44% |
+| Chỉ đặc trưng động | 97,50% | 97,53% |
+| Kết hợp tĩnh và động | **99,50%** | **99,50%** |
+
+Mô hình kết hợp dự đoán đúng ba mẫu quan sát từ lab:
+
+| Mẫu | Dự đoán | Xác suất lớp được chọn |
+| --- | --- | ---: |
+| Email attachment | `email_dropper` | 96,90% |
+| USB suspicious file | `usb_worm` | 98,92% |
+| Ransomware impact | `ransomware_wiper` | 100,00% |
+
+Chạy trên Ubuntu:
+
+```bash
+cd ~/anma-ml/machine_learning
+./chay_toan_bo.sh
+```
+
+Kết quả, biểu đồ và phần giải thích nằm trong `machine_learning/`.
+
+> Lưu ý: các chỉ số trên đánh giá pipeline proof-of-concept trên dataset mô phỏng, không phải độ chính xác trên malware ngoài thực tế.
 
 ## Tài liệu quan trọng
 
@@ -105,7 +134,10 @@ sudo grep -Ei "group05|invoice|usb-sync|api-checkin|cdn-invoice" /var/log/inetsi
 | `nguyentactrinhbay/docs/huong-dan-xem-ket-qua.md` | Xem output trên Windows/Ubuntu |
 | `nguyentactrinhbay/docs/network-plan-group05.md` | Kế hoạch mạng nhóm 05 |
 | `samples/safe-test/README.md` | Hướng dẫn chạy 3 script |
+| `machine_learning/README.md` | Hướng dẫn chạy phần Machine Learning |
+| `machine_learning/KET_QUA_ML.md` | Kết quả, biểu đồ và kết luận ML |
+| `machine_learning/GIAI_THICH_ML_CHO_NGUOI_MOI.md` | Giải thích ML từ đầu bằng số liệu nhóm 05 |
 
 ## Câu nói khi thuyết trình
 
-> Nhóm em không cố tình phá hỏng VM thật, mà xây dựng impact simulation có kiểm soát. Ba kịch bản đại diện cho ba hướng tấn công phổ biến: email dropper, USB worm và ransomware/wiper. Mỗi kịch bản tạo timeline, feature CSV, artifact file/registry và log mạng để hệ thống ML có dữ liệu phân tích. Như vậy phần “nặng” nằm ở chuỗi hành vi và bằng chứng phân tích, còn lab vẫn an toàn và có thể khôi phục bằng snapshot.
+> Nhóm em xây dựng impact simulation có kiểm soát cho ba hướng tấn công: email dropper, USB worm và ransomware/wiper. Kết quả được chuyển thành đặc trưng tĩnh/ngữ cảnh và đặc trưng động. Nhóm dùng Random Forest để so sánh ba cấu hình đầu vào; mô hình kết hợp đạt Macro F1 99,50% trên dataset mô phỏng và dự đoán đúng cả ba mẫu quan sát từ lab. Kết quả chứng minh pipeline kỹ thuật, còn giới hạn là chưa đánh giá trên tập malware thực tế độc lập.

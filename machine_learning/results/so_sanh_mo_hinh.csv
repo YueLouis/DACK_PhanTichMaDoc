@@ -1,0 +1,4 @@
+cau_hinh,so_dac_trung,accuracy,macro_precision,macro_recall,macro_f1
+ket_hop_tinh_dong,20,0.995,0.9950980392156863,0.995,0.994999499949995
+chi_dac_trung_dong,14,0.975,0.9772727272727273,0.975,0.9753127742818465
+chi_dac_trung_tinh,6,0.815,0.8171142088530202,0.815,0.8143590361930025
