@@ -23,7 +23,7 @@ Nhân viên nhận file `Invoice_2026.pdf.exe` qua email. File giả dạng tài
 - Truy vấn nhiều domain C2 giả lập.
 - Gửi HTTP request về INetSim.
 
-### Feature ML
+### Feature hành vi do kịch bản tạo
 
 ```text
 double_extension
@@ -36,6 +36,9 @@ persistence_artifact_count
 fake_exfil_bytes
 risk_label = high
 ```
+
+Static của mẫu này được pipeline ML đo lại trực tiếp từ file script; các giá
+trị DNS, HTTP, Registry và file drop được đưa vào nhóm dynamic.
 
 ## Kịch bản 2: USB worm/lateral copy
 
@@ -52,7 +55,7 @@ Nhân viên cắm USB từ bên ngoài vào công ty. USB chứa `autorun.inf`, 
 - Ghi registry scan result.
 - Beacon về `usb-sync.group05-demo.test`.
 
-### Feature ML
+### Feature hành vi do kịch bản tạo
 
 ```text
 suspicious_name_count
@@ -64,6 +67,9 @@ dns_query_count
 http_request_count
 risk_label = high
 ```
+
+Các cột `autorun_present` và `suspicious_name_count` là bằng chứng của tình
+huống USB. Mô hình cuối dùng bộ chuẩn hóa 17 static + 14 dynamic features.
 
 ## Kịch bản 3: Ransomware/wiper impact
 
@@ -82,7 +88,7 @@ Máy nạn nhân có dấu hiệu ransomware/wiper: nhiều file bị ghi đè, 
 - Tạo marker xóa shadow copy/backup.
 - Ghi registry summary.
 
-### Feature ML
+### Feature hành vi do kịch bản tạo
 
 ```text
 file_create_count = 90

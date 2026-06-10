@@ -160,13 +160,13 @@ Có. Với đề tài này, **2 máy ảo là đủ cho bản triển khai chín
 1. **Ubuntu 20.04**
    - Chạy INetSim.
    - Giả lập Internet.
-   - Thu log DNS/HTTP/SMTP/FTP.
-   - Có thể chạy thêm `tcpdump` để bắt traffic.
+   - Thu log DNS/HTTP.
+   - Trích xuất static và chạy Random Forest.
 
 2. **Windows 10 x64**
    - Là máy sandbox/nạn nhân.
-   - Chạy mẫu mã độc.
-   - Thu log bằng Sysmon, Procmon, Regshot, Wireshark.
+   - Chạy ba kịch bản an toàn.
+   - Sinh artifact file, Registry, timeline và dynamic feature CSV.
 
 Không bắt buộc cài thêm máy ảo khác.
 
@@ -199,9 +199,9 @@ Kết luận:
        |                               |
 +---------------+              +----------------+
 | Ubuntu 20.04  |              | Windows 10 x64 |
-| INetSim       |<------------>| Sandbox victim |
-| Internet giả  |              | Chạy mẫu       |
-| Log mạng      |              | Log Sysmon     |
+| INetSim + ML  |<------------>| Sandbox victim |
+| Internet giả  |              | Chạy kịch bản  |
+| Log mạng      |              | Artifact/CSV   |
 +---------------+              +----------------+
 ```
 
@@ -216,35 +216,23 @@ Luồng xử lý:
 7. Huấn luyện mô hình ML.
 8. Đánh giá kết quả và trình diễn dự đoán.
 
-## 10. Công cụ nên cài
+## 10. Công cụ đã dùng và công cụ mở rộng
 
 ### Trên Ubuntu 20.04
 
 - INetSim.
-- tcpdump.
-- Wireshark nếu cần giao diện.
 - Python 3.
-- Một thư mục riêng để lưu log INetSim.
+- `numpy`, `pandas`, `scikit-learn`, `matplotlib`, `joblib`.
+- `pefile`.
 
 ### Trên Windows 10 x64
 
-- Sysmon.
-- Procmon.
-- Process Explorer.
-- Regshot.
-- Wireshark.
-- PEStudio hoặc Detect It Easy.
-- Python nếu muốn chạy script ngay trên Windows.
+- PowerShell 5.
+- Ba script kịch bản an toàn.
+- Thư mục `%TEMP%` và Registry HKCU để tạo artifact mô phỏng.
 
-### Trên host hoặc Ubuntu
-
-- Python.
-- `pandas`
-- `numpy`
-- `scikit-learn`
-- `matplotlib`
-- `seaborn`
-- `pefile`
+Các công cụ như Sysmon, Procmon, Wireshark, Regshot và PEStudio là hướng mở
+rộng, không phải thành phần nhóm đã dùng để tạo kết quả hiện tại.
 
 ## 11. Các khái niệm cần nắm để không bị hỏi bí
 
@@ -292,11 +280,17 @@ Sau khi chạy malware, máy Windows có thể bị thay đổi file, registry, 
 
 ### Câu 1: Đề tài của nhóm em làm gì?
 
-Nhóm em xây dựng một hệ thống phát hiện/phân loại mã độc bằng học máy. Hệ thống kết hợp đặc trưng tĩnh lấy trực tiếp từ file và đặc trưng động lấy từ hành vi khi chạy mẫu trong sandbox. Sau đó nhóm ghép các đặc trưng này thành dataset và huấn luyện mô hình để dự đoán mẫu là malware hay benign.
+Nhóm em xây dựng một proof-of-concept phân loại bằng học máy. Hệ thống kết hợp
+17 đặc trưng tĩnh lấy trực tiếp từ file và 14 đặc trưng động lấy từ sandbox.
+Sau đó nhóm ghép chúng theo sample ID và huấn luyện Random Forest để phân loại
+bốn lớp: benign, email dropper, USB worm và ransomware/wiper.
 
 ### Câu 2: Đặc trưng tĩnh khác đặc trưng động như thế nào?
 
-Đặc trưng tĩnh được lấy khi không chạy file, ví dụ hash, PE header, section, entropy, import API và strings. Đặc trưng động được lấy khi chạy file trong môi trường lab, ví dụ tiến trình được tạo, file/registry bị sửa, truy vấn DNS, yêu cầu HTTP và kết nối mạng.
+Đặc trưng tĩnh được lấy khi không chạy file, ví dụ kích thước, entropy, strings
+và URL; nếu đầu vào là PE thì có thêm số section, DLL import và hàm import.
+Đặc trưng động được lấy từ kịch bản trong lab, ví dụ tiến trình, file/Registry,
+truy vấn DNS và yêu cầu HTTP.
 
 ### Câu 3: Vì sao không dùng static thôi?
 
@@ -316,7 +310,9 @@ Vì nếu Windows sandbox có Internet thật, malware có thể kết nối đ�
 
 ### Câu 7: ML học từ cái gì?
 
-ML học từ bảng đặc trưng. Mỗi mẫu được biểu diễn bằng các con số như entropy, số API import đáng ngờ, số truy vấn DNS, số yêu cầu HTTP, số registry write. Mô hình dùng các đặc trưng này để học sự khác biệt giữa malware và benign.
+ML học từ bảng đặc trưng. Mỗi mẫu được biểu diễn bằng các con số như entropy,
+số DLL/hàm import, số truy vấn DNS, số yêu cầu HTTP và số Registry write. Mô
+hình học sự khác biệt giữa bốn lớp trong dataset proof-of-concept.
 
 ### Câu 8: Nhóm đánh giá mô hình bằng gì?
 
@@ -332,7 +328,13 @@ Random Forest phù hợp với dữ liệu dạng bảng, dễ triển khai, ch�
 
 ## 13. Cách nói ngắn gọn khi thuyết trình
 
-Nhóm em làm đề tài phát hiện mã độc bằng học máy, kết hợp đặc trưng tĩnh và đặc trưng động. Đặc trưng tĩnh là thông tin lấy từ file mà không chạy, như PE header, entropy, import API và strings. Đặc trưng động là hành vi khi chạy mẫu trong sandbox, như tạo tiến trình, sửa registry, tạo file và kết nối mạng. Nhóm dùng Ubuntu chạy INetSim để giả lập Internet và Windows 10 làm sandbox. Sau khi thu đặc trưng, nhóm ghép dữ liệu và huấn luyện mô hình Random Forest để phân loại mẫu malware/benign, rồi đánh giá bằng Accuracy, Precision, Recall, F1-score và Confusion Matrix.
+Nhóm em làm proof-of-concept Machine Learning kết hợp đặc trưng tĩnh và động.
+Static được đọc trực tiếp từ file mà không thực thi; với PE có thể đọc sections
+và imports. Dynamic được thu từ artifact Windows và log Ubuntu INetSim. Nhóm
+ghép 17 static với 14 dynamic features rồi huấn luyện Random Forest để phân
+loại bốn lớp. Mô hình được đánh giá bằng Accuracy, Precision, Recall, F1-score
+và Confusion Matrix. Dataset hiện là dữ liệu mô phỏng nên kết quả chưa đại diện
+cho malware ngoài thực tế.
 
 ## 14. Chốt lại cho nhóm
 

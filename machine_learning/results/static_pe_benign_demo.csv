@@ -1,0 +1,2 @@
+sample_id,scenario_family,source_file,sha256,file_size_bytes,byte_entropy,printable_ratio,line_count,string_count,url_count,suspicious_extension_token_count,network_token_count,registry_token_count,file_operation_token_count,impact_token_count,is_pe,pe_section_count,pe_import_dll_count,pe_import_function_count,pe_executable_section_count,pe_has_digital_signature
+PE_BENIGN_DEMO,benign,notepad.exe,49f096cbf9337b0a80bde835d29be41bc9371057c4ff6c72f8a36158c29cfa3a,360448,6.552369,0.298734,5236,3507,1,57,1,3,0,1,1,7,50,315,1,0

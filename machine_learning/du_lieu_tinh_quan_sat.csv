@@ -1,0 +1,4 @@
+sample_id,scenario_family,source_file,sha256,file_size_bytes,byte_entropy,printable_ratio,line_count,string_count,url_count,suspicious_extension_token_count,network_token_count,registry_token_count,file_operation_token_count,impact_token_count,is_pe,pe_section_count,pe_import_dll_count,pe_import_function_count,pe_executable_section_count,pe_has_digital_signature
+OBS_EMAIL_001,email_dropper,04_email_attachment_scenario.ps1,9368f051f9c629e8234224c507c9d5d56c4d252a01f4c5ce63e4342d31758e12,5474,5.219825,1.0,131,104,3,9,9,10,17,0,0,0,0,0,0,0
+OBS_USB_001,usb_worm,05_usb_suspicious_file_scenario.ps1,9b78ad78428d3de3a9278f4b08e5a34b5fda7e9d0a09095b5f078db2a92ac73d,5009,5.208263,1.0,115,93,1,6,8,8,21,0,0,0,0,0,0,0
+OBS_RANSOM_001,ransomware_wiper,06_ransomware_like_early_detection.ps1,f38abf350404c0bb4ac4dd078cb3d74e5aeecf540bff9fbb04ed01a48bbc0355,5081,5.139564,1.0,115,97,0,0,0,8,23,35,0,0,0,0,0,0

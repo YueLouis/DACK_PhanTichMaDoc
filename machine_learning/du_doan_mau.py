@@ -11,7 +11,9 @@ def main():
     parser.add_argument(
         "--model",
         type=Path,
-        default=base_dir / "models" / "random_forest_ket_hop.joblib",
+        default=base_dir
+        / "models"
+        / "random_forest_ket_hop_tinh_dong.joblib",
     )
     parser.add_argument(
         "--input",
@@ -31,6 +33,8 @@ def main():
     for row_index, sample in samples.iterrows():
         print("=" * 68)
         print("Mau:", sample["sample_id"])
+        if "source_file" in samples.columns:
+            print("File phan tich:", sample["source_file"])
         print("Nhan thuc te:", sample["scenario_family"])
         print("Du doan:", predicted_labels[row_index])
         ranked = sorted(

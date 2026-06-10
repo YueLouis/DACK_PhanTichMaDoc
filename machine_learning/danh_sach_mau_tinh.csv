@@ -1,0 +1,4 @@
+sample_id,scenario_family,relative_path
+OBS_EMAIL_001,email_dropper,../samples/safe-test/04_email_attachment_scenario.ps1
+OBS_USB_001,usb_worm,../samples/safe-test/05_usb_suspicious_file_scenario.ps1
+OBS_RANSOM_001,ransomware_wiper,../samples/safe-test/06_ransomware_like_early_detection.ps1

@@ -10,6 +10,8 @@ if [[ ! -x ../.venv/bin/python ]]; then
   exit 1
 fi
 
+../.venv/bin/python trich_xuat_dac_trung_tinh.py
+../.venv/bin/python tao_bang_quan_sat.py
 ../.venv/bin/python tao_du_lieu.py
 MPLBACKEND=Agg ../.venv/bin/python huan_luyen_danh_gia.py
 ../.venv/bin/python du_doan_mau.py

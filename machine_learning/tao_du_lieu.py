@@ -4,15 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from trich_xuat_dac_trung_tinh import STATIC_FEATURES
 
-STATIC_FEATURES = [
-    "double_extension",
-    "suspicious_name_count",
-    "autorun_present",
-    "lnk_artifact_count",
-    "script_marker_count",
-    "binary_marker_count",
-]
 
 DYNAMIC_FEATURES = [
     "dropped_file_count",
@@ -40,15 +33,40 @@ def clipped_poisson(rng, mean, low, high):
     return int(np.clip(rng.poisson(mean), low, high))
 
 
+def clipped_normal(rng, mean, standard_deviation, low, high):
+    return round(
+        float(np.clip(rng.normal(mean, standard_deviation), low, high)),
+        6,
+    )
+
+
+def clipped_integer_normal(rng, mean, standard_deviation, low, high):
+    return int(
+        round(np.clip(rng.normal(mean, standard_deviation), low, high))
+    )
+
+
 def benign_row(rng):
     power_user = rng.random() < 0.14
+    is_pe = bernoulli(rng, 0.65)
     return {
-        "double_extension": bernoulli(rng, 0.03),
-        "suspicious_name_count": clipped_poisson(rng, 0.20, 0, 2),
-        "autorun_present": bernoulli(rng, 0.01),
-        "lnk_artifact_count": clipped_poisson(rng, 0.12, 0, 2),
-        "script_marker_count": clipped_poisson(rng, 0.10, 0, 2),
-        "binary_marker_count": clipped_poisson(rng, 0.12, 0, 2),
+        "file_size_bytes": clipped_integer_normal(rng, 3900, 1800, 300, 10000),
+        "byte_entropy": clipped_normal(rng, 4.75, 0.55, 2.5, 6.5),
+        "printable_ratio": clipped_normal(rng, 0.94, 0.06, 0.65, 1.0),
+        "line_count": clipped_integer_normal(rng, 85, 45, 5, 240),
+        "string_count": clipped_integer_normal(rng, 180, 110, 15, 650),
+        "url_count": clipped_poisson(rng, 0.55, 0, 4),
+        "suspicious_extension_token_count": clipped_poisson(rng, 0.40, 0, 3),
+        "network_token_count": clipped_poisson(rng, 1.30, 0, 7),
+        "registry_token_count": clipped_poisson(rng, 1.10, 0, 6),
+        "file_operation_token_count": clipped_integer_normal(rng, 8, 5, 0, 24),
+        "impact_token_count": clipped_poisson(rng, 0.20, 0, 2),
+        "is_pe": is_pe,
+        "pe_section_count": int(rng.integers(3, 9)) if is_pe else 0,
+        "pe_import_dll_count": int(rng.integers(2, 16)) if is_pe else 0,
+        "pe_import_function_count": int(rng.integers(8, 121)) if is_pe else 0,
+        "pe_executable_section_count": int(rng.integers(1, 3)) if is_pe else 0,
+        "pe_has_digital_signature": bernoulli(rng, 0.55) if is_pe else 0,
         "dropped_file_count": clipped_poisson(rng, 0.60, 0, 4),
         "dns_query_count": clipped_poisson(rng, 2.40, 0, 8),
         "http_request_count": clipped_poisson(rng, 1.80, 0, 7),
@@ -68,13 +86,25 @@ def benign_row(rng):
 
 def email_dropper_row(rng):
     stealth = rng.random() < 0.14
+    is_pe = bernoulli(rng, 0.62)
     return {
-        "double_extension": bernoulli(rng, 0.82),
-        "suspicious_name_count": int(rng.integers(1, 5)),
-        "autorun_present": bernoulli(rng, 0.03),
-        "lnk_artifact_count": bernoulli(rng, 0.12),
-        "script_marker_count": int(rng.integers(0, 4)),
-        "binary_marker_count": int(rng.integers(1, 5)),
+        "file_size_bytes": clipped_integer_normal(rng, 5400, 950, 2200, 8500),
+        "byte_entropy": clipped_normal(rng, 5.20, 0.24, 4.2, 6.2),
+        "printable_ratio": clipped_normal(rng, 0.97, 0.035, 0.78, 1.0),
+        "line_count": clipped_integer_normal(rng, 130, 28, 45, 220),
+        "string_count": clipped_integer_normal(rng, 235, 75, 60, 520),
+        "url_count": int(rng.integers(0, 3)) if stealth else int(rng.integers(2, 7)),
+        "suspicious_extension_token_count": int(rng.integers(2, 7)) if stealth else int(rng.integers(6, 15)),
+        "network_token_count": int(rng.integers(1, 6)) if stealth else int(rng.integers(6, 17)),
+        "registry_token_count": int(rng.integers(3, 8)) if stealth else int(rng.integers(7, 16)),
+        "file_operation_token_count": int(rng.integers(7, 17)) if stealth else int(rng.integers(13, 29)),
+        "impact_token_count": clipped_poisson(rng, 0.35, 0, 3),
+        "is_pe": is_pe,
+        "pe_section_count": int(rng.integers(4, 10)) if is_pe else 0,
+        "pe_import_dll_count": int(rng.integers(3, 14)) if is_pe else 0,
+        "pe_import_function_count": int(rng.integers(12, 101)) if is_pe else 0,
+        "pe_executable_section_count": int(rng.integers(1, 4)) if is_pe else 0,
+        "pe_has_digital_signature": bernoulli(rng, 0.08) if is_pe else 0,
         "dropped_file_count": int(rng.integers(1, 4)) if stealth else int(rng.integers(3, 9)),
         "dns_query_count": int(rng.integers(0, 2)) if stealth else int(rng.integers(2, 7)),
         "http_request_count": int(rng.integers(0, 2)) if stealth else int(rng.integers(1, 6)),
@@ -94,13 +124,25 @@ def email_dropper_row(rng):
 
 def usb_worm_row(rng):
     contained = rng.random() < 0.14
+    is_pe = bernoulli(rng, 0.58)
     return {
-        "double_extension": int(rng.integers(0, 4)),
-        "suspicious_name_count": int(rng.integers(3, 11)),
-        "autorun_present": bernoulli(rng, 0.45 if contained else 0.88),
-        "lnk_artifact_count": int(rng.integers(0, 2)) if contained else int(rng.integers(1, 5)),
-        "script_marker_count": clipped_poisson(rng, 0.35, 0, 2),
-        "binary_marker_count": int(rng.integers(2, 8)),
+        "file_size_bytes": clipped_integer_normal(rng, 5000, 900, 2000, 8000),
+        "byte_entropy": clipped_normal(rng, 5.18, 0.26, 4.1, 6.2),
+        "printable_ratio": clipped_normal(rng, 0.97, 0.035, 0.78, 1.0),
+        "line_count": clipped_integer_normal(rng, 116, 26, 40, 210),
+        "string_count": clipped_integer_normal(rng, 220, 70, 55, 500),
+        "url_count": int(rng.integers(0, 2)) if contained else int(rng.integers(1, 4)),
+        "suspicious_extension_token_count": int(rng.integers(2, 6)) if contained else int(rng.integers(5, 14)),
+        "network_token_count": int(rng.integers(1, 5)) if contained else int(rng.integers(5, 14)),
+        "registry_token_count": int(rng.integers(2, 7)) if contained else int(rng.integers(6, 14)),
+        "file_operation_token_count": int(rng.integers(8, 18)) if contained else int(rng.integers(16, 32)),
+        "impact_token_count": clipped_poisson(rng, 0.20, 0, 2),
+        "is_pe": is_pe,
+        "pe_section_count": int(rng.integers(3, 9)) if is_pe else 0,
+        "pe_import_dll_count": int(rng.integers(2, 12)) if is_pe else 0,
+        "pe_import_function_count": int(rng.integers(8, 86)) if is_pe else 0,
+        "pe_executable_section_count": int(rng.integers(1, 4)) if is_pe else 0,
+        "pe_has_digital_signature": bernoulli(rng, 0.04) if is_pe else 0,
         "dropped_file_count": int(rng.integers(0, 5)),
         "dns_query_count": int(rng.integers(0, 4)),
         "http_request_count": int(rng.integers(0, 4)),
@@ -129,13 +171,25 @@ def ransomware_row(rng):
         overwritten = int(rng.integers(max(20, created // 2), created + 1))
         renamed = int(rng.integers(max(15, overwritten // 2), overwritten + 1))
 
+    is_pe = bernoulli(rng, 0.70)
     return {
-        "double_extension": bernoulli(rng, 0.08),
-        "suspicious_name_count": clipped_poisson(rng, 0.45, 0, 3),
-        "autorun_present": bernoulli(rng, 0.01),
-        "lnk_artifact_count": clipped_poisson(rng, 0.08, 0, 1),
-        "script_marker_count": clipped_poisson(rng, 0.55, 0, 3),
-        "binary_marker_count": clipped_poisson(rng, 0.65, 0, 3),
+        "file_size_bytes": clipped_integer_normal(rng, 5100, 950, 2100, 8200),
+        "byte_entropy": clipped_normal(rng, 5.13, 0.27, 4.0, 6.2),
+        "printable_ratio": clipped_normal(rng, 0.97, 0.035, 0.78, 1.0),
+        "line_count": clipped_integer_normal(rng, 116, 28, 40, 220),
+        "string_count": clipped_integer_normal(rng, 210, 75, 45, 510),
+        "url_count": clipped_poisson(rng, 0.10 if not early_stage else 0.30, 0, 2),
+        "suspicious_extension_token_count": clipped_poisson(rng, 0.35, 0, 3),
+        "network_token_count": clipped_poisson(rng, 0.35, 0, 3),
+        "registry_token_count": int(rng.integers(3, 9)) if early_stage else int(rng.integers(6, 14)),
+        "file_operation_token_count": int(rng.integers(8, 19)) if early_stage else int(rng.integers(18, 37)),
+        "impact_token_count": int(rng.integers(4, 16)) if early_stage else int(rng.integers(18, 51)),
+        "is_pe": is_pe,
+        "pe_section_count": int(rng.integers(4, 11)) if is_pe else 0,
+        "pe_import_dll_count": int(rng.integers(2, 13)) if is_pe else 0,
+        "pe_import_function_count": int(rng.integers(10, 96)) if is_pe else 0,
+        "pe_executable_section_count": int(rng.integers(1, 5)) if is_pe else 0,
+        "pe_has_digital_signature": bernoulli(rng, 0.03) if is_pe else 0,
         "dropped_file_count": clipped_poisson(rng, 1.20, 0, 5),
         "dns_query_count": clipped_poisson(rng, 0.70, 0, 4),
         "http_request_count": clipped_poisson(rng, 0.55, 0, 4),

@@ -1,0 +1,2 @@
+sample_id,scenario_family,dropped_file_count,dns_query_count,http_request_count,process_create_count,registry_write_count,persistence_artifact_count,network_share_copy_count,file_create_count,file_overwrite_count,file_rename_count,note_file_created,destructive_command_marker_count,impacted_directory_count,fake_exfil_bytes
+NEW_EMAIL_DEMO,email_dropper,4,3,3,1,4,1,0,0,0,0,0,0,0,196

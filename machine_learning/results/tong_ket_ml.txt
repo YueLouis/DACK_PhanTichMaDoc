@@ -6,15 +6,15 @@ Ba mẫu OBS_* là đặc trưng quan sát từ lab, chỉ dùng để dự đo�
 
 SO SÁNH MÔ HÌNH
           cau_hinh  so_dac_trung  accuracy  macro_precision  macro_recall  macro_f1
- ket_hop_tinh_dong            20     0.995         0.995098         0.995  0.994999
-chi_dac_trung_dong            14     0.975         0.977273         0.975  0.975313
-chi_dac_trung_tinh             6     0.815         0.817114         0.815  0.814359
+ ket_hop_tinh_dong            31     0.985         0.985385         0.985  0.984996
+chi_dac_trung_dong            14     0.975         0.977273         0.975  0.975153
+chi_dac_trung_tinh            17     0.940         0.946475         0.940  0.938962
 
 DỰ ĐOÁN BA KỊCH BẢN
-     sample_id  source_type     nhan_thuc_te          du_doan  du_doan_dung  xac_suat_benign  xac_suat_email_dropper  xac_suat_ransomware_wiper  xac_suat_usb_worm
- OBS_EMAIL_001 observed_lab    email_dropper    email_dropper          True         0.029384                0.969009                   0.001607           0.000000
-   OBS_USB_001 observed_lab         usb_worm         usb_worm          True         0.002500                0.008333                   0.000000           0.989167
-OBS_RANSOM_001 observed_lab ransomware_wiper ransomware_wiper          True         0.000000                0.000000                   1.000000           0.000000
+     sample_id                 source_type     nhan_thuc_te                            source_file                                                           sha256          du_doan  du_doan_dung  xac_suat_benign  xac_suat_email_dropper  xac_suat_ransomware_wiper  xac_suat_usb_worm
+ OBS_EMAIL_001 observed_lab_static_dynamic    email_dropper       04_email_attachment_scenario.ps1 9368f051f9c629e8234224c507c9d5d56c4d252a01f4c5ce63e4342d31758e12    email_dropper          True           0.0000                 0.98375                        0.0            0.01625
+   OBS_USB_001 observed_lab_static_dynamic         usb_worm    05_usb_suspicious_file_scenario.ps1 9b78ad78428d3de3a9278f4b08e5a34b5fda7e9d0a09095b5f078db2a92ac73d         usb_worm          True           0.0025                 0.00900                        0.0            0.98850
+OBS_RANSOM_001 observed_lab_static_dynamic ransomware_wiper 06_ransomware_like_early_detection.ps1 f38abf350404c0bb4ac4dd078cb3d74e5aeecf540bff9fbb04ed01a48bbc0355 ransomware_wiper          True           0.0000                 0.00000                        1.0            0.00000
 
 GIỚI HẠN
 Các chỉ số này đánh giá proof-of-concept trên dataset mô phỏng,

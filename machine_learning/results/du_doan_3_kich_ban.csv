@@ -1,4 +1,4 @@
-sample_id,source_type,nhan_thuc_te,du_doan,du_doan_dung,xac_suat_benign,xac_suat_email_dropper,xac_suat_ransomware_wiper,xac_suat_usb_worm
-OBS_EMAIL_001,observed_lab,email_dropper,email_dropper,True,0.029383928571428575,0.9690089285714285,0.001607142857142857,0.0
-OBS_USB_001,observed_lab,usb_worm,usb_worm,True,0.0025,0.008333333333333333,0.0,0.9891666666666665
-OBS_RANSOM_001,observed_lab,ransomware_wiper,ransomware_wiper,True,0.0,0.0,1.0,0.0
+sample_id,source_type,nhan_thuc_te,source_file,sha256,du_doan,du_doan_dung,xac_suat_benign,xac_suat_email_dropper,xac_suat_ransomware_wiper,xac_suat_usb_worm
+OBS_EMAIL_001,observed_lab_static_dynamic,email_dropper,04_email_attachment_scenario.ps1,9368f051f9c629e8234224c507c9d5d56c4d252a01f4c5ce63e4342d31758e12,email_dropper,True,0.0,0.98375,0.0,0.01625
+OBS_USB_001,observed_lab_static_dynamic,usb_worm,05_usb_suspicious_file_scenario.ps1,9b78ad78428d3de3a9278f4b08e5a34b5fda7e9d0a09095b5f078db2a92ac73d,usb_worm,True,0.0025,0.009000000000000001,0.0,0.9884999999999999
+OBS_RANSOM_001,observed_lab_static_dynamic,ransomware_wiper,06_ransomware_like_early_detection.ps1,f38abf350404c0bb4ac4dd078cb3d74e5aeecf540bff9fbb04ed01a48bbc0355,ransomware_wiper,True,0.0,0.0,1.0,0.0

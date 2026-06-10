@@ -77,7 +77,7 @@ DroppedPayloads\
 Staging\
 ```
 
-### Feature chính
+### Feature hành vi trong CSV kịch bản
 
 | Feature | Ý nghĩa |
 | --- | --- |
@@ -88,6 +88,11 @@ Staging\
 | `persistence_artifact_count` | Có dấu hiệu persistence |
 | `fake_exfil_bytes` | Kích thước payload giả lập |
 | `risk_label` | `high` |
+
+> Các cột trên là bằng chứng tóm tắt do script kịch bản sinh ra. Pipeline ML
+> cuối cùng không coi toàn bộ chúng là static features. Static được đo lại trực
+> tiếp từ file bằng `trich_xuat_dac_trung_tinh.py`; dynamic được chuẩn hóa thành
+> 14 cột trong `du_lieu_dong_quan_sat.csv`.
 
 ### Lời dắt
 
@@ -134,7 +139,7 @@ USB_DRIVE_SIM\
 NetworkShare_SIM\
 ```
 
-### Feature chính
+### Feature hành vi trong CSV kịch bản
 
 | Feature | Ý nghĩa |
 | --- | --- |
@@ -145,6 +150,10 @@ NetworkShare_SIM\
 | `registry_write_count` | Ghi kết quả scan vào registry |
 | `dns_query_count` | Truy vấn DNS về INetSim |
 | `risk_label` | `high` |
+
+> `autorun_present`, `suspicious_name_count` và các cột tương tự mô tả artifact
+> của kịch bản USB. Bộ ML cuối ghép 17 static features đọc từ file với 14
+> dynamic features thu từ sandbox theo `sample_id`.
 
 ### Lời dắt
 

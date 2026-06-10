@@ -1,77 +1,162 @@
-# Phần Machine Learning - Nhóm 05
+# Machine Learning - Nhóm 05
 
 ## Mục tiêu
 
-Phần này hoàn thiện chủ đề 23 bằng cách biến kết quả của ba kịch bản thành dữ liệu dạng bảng và huấn luyện mô hình `RandomForestClassifier`.
+Thư mục này triển khai phần lõi của chủ đề 23:
 
-Hệ thống so sánh ba cấu hình:
+```text
+Static features + Dynamic features -> Random Forest -> Nhãn dự đoán
+```
 
-1. Chỉ đặc trưng tĩnh/ngữ cảnh.
-2. Chỉ đặc trưng động.
-3. Kết hợp đặc trưng tĩnh và động.
+Ba cấu hình được huấn luyện trên cùng cách chia dữ liệu:
 
-Mô hình cuối cùng phân loại bốn lớp:
+1. Chỉ 17 đặc trưng tĩnh.
+2. Chỉ 14 đặc trưng động.
+3. Kết hợp 31 đặc trưng tĩnh và động.
 
-- `benign`
-- `email_dropper`
-- `usb_worm`
-- `ransomware_wiper`
+Đầu ra gồm bốn lớp: `benign`, `email_dropper`, `usb_worm` và
+`ransomware_wiper`.
+
+## Chuỗi dữ liệu đã triển khai
+
+```text
+danh_sach_mau_tinh.csv
+        |
+        v
+trich_xuat_dac_trung_tinh.py
+        |
+        v
+du_lieu_tinh_quan_sat.csv
+        |
+        +----- du_lieu_dong_quan_sat.csv
+                         |
+                         v
+                tao_bang_quan_sat.py
+                         |
+                         v
+                du_lieu_quan_sat.csv
+                         |
+                         v
+              huan_luyen_danh_gia.py
+                         |
+                         v
+               models/ + results/
+```
 
 ## Nguồn dữ liệu
 
-`du_lieu_quan_sat.csv` chứa đúng ba mẫu quan sát từ lab:
+### Ba mẫu quan sát
 
-| Mẫu | Nguồn |
+- Static: được đọc trực tiếp từ ba script PowerShell bằng
+  `trich_xuat_dac_trung_tinh.py`; file không được thực thi trong bước này.
+- Dynamic: được tổng hợp từ artifact Windows và log INetSim đã quan sát trong
+  ba kịch bản.
+- Hai bảng được ghép one-to-one theo `sample_id` và `scenario_family`.
+
+Ba mẫu `OBS_*` dùng để minh họa dự đoán sau huấn luyện, không nằm trong 200 mẫu
+kiểm thử.
+
+### Dataset huấn luyện
+
+`tao_du_lieu.py` sinh 800 mẫu mô phỏng có biến thiên, cân bằng 200 mẫu cho mỗi
+lớp. Seed `42` giúp tái tạo kết quả. Dataset này chứng minh pipeline kỹ thuật,
+không phải benchmark malware thực tế.
+
+## 17 đặc trưng tĩnh
+
+| Nhóm | Đặc trưng |
 | --- | --- |
-| `OBS_EMAIL_001` | `features_email_dropper.csv` và log INetSim |
-| `OBS_USB_001` | `features_usb_worm.csv` và log INetSim |
-| `OBS_RANSOM_001` | `features_ransomware_wiper.csv` |
+| Tổng quát | `file_size_bytes`, `byte_entropy`, `printable_ratio`, `line_count`, `string_count`, `url_count` |
+| Token nội dung | `suspicious_extension_token_count`, `network_token_count`, `registry_token_count`, `file_operation_token_count`, `impact_token_count` |
+| PE | `is_pe`, `pe_section_count`, `pe_import_dll_count`, `pe_import_function_count`, `pe_executable_section_count`, `pe_has_digital_signature` |
 
-Ba mẫu này chỉ dùng để minh họa dự đoán, không dùng làm tập kiểm thử.
+SHA-256 và tên file là metadata, không phải feature huấn luyện.
 
-`tao_du_lieu.py` sinh 800 mẫu có biến thiên từ bốn hồ sơ hành vi. Đây là **dataset mô phỏng phục vụ proof-of-concept**, không phải bộ benchmark malware thực tế. Seed mặc định là `42` để nhóm có thể tái tạo cùng kết quả.
+Ba mẫu quan sát là `.ps1`, vì vậy các cột PE của chúng bằng `0`. Bộ trích xuất
+vẫn hỗ trợ PE và đã được kiểm thử riêng bằng một file Notepad lành tính.
 
-## Nhóm đặc trưng
+`pe_has_digital_signature` chỉ kiểm tra sự hiện diện của Security Directory,
+không xác minh chữ ký có hợp lệ hay đáng tin hay không.
 
-Đặc trưng tĩnh/ngữ cảnh:
+## 14 đặc trưng động
 
-- `double_extension`
-- `suspicious_name_count`
-- `autorun_present`
-- `lnk_artifact_count`
-- `script_marker_count`
-- `binary_marker_count`
+```text
+dropped_file_count
+dns_query_count
+http_request_count
+process_create_count
+registry_write_count
+persistence_artifact_count
+network_share_copy_count
+file_create_count
+file_overwrite_count
+file_rename_count
+note_file_created
+destructive_command_marker_count
+impacted_directory_count
+fake_exfil_bytes
+```
 
-Đặc trưng động:
+## Cài đặt và chạy
 
-- DNS, HTTP và tiến trình.
-- File được thả, tạo, ghi đè và đổi tên.
-- Registry và persistence.
-- Sao chép sang network share.
-- Ransom note, marker phá backup và số thư mục bị tác động.
-- Số byte dữ liệu giả lập được staging.
+Trên Ubuntu đã cài sẵn môi trường. Khi thiết lập lại từ đầu:
 
-## Chạy trên Ubuntu
+```bash
+cd ~/anma-ml
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r machine_learning/requirements.txt
+```
+
+Chạy toàn bộ:
 
 ```bash
 cd ~/anma-ml/machine_learning
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-python tao_du_lieu.py
-python huan_luyen_danh_gia.py
-python du_doan_mau.py
-```
-
-Hoặc chạy toàn bộ:
-
-```bash
-chmod +x chay_toan_bo.sh
+source ~/anma-ml/.venv/bin/activate
 ./chay_toan_bo.sh
 ```
 
-Kết quả nằm trong:
+## Phân tích tĩnh một file riêng
+
+Ví dụ với một file PE lành tính được đặt trong lab:
+
+```bash
+python trich_xuat_dac_trung_tinh.py \
+  --file ../samples/benign/notepad.exe \
+  --sample-id PE_BENIGN_DEMO \
+  --label benign \
+  --output results/static_pe_benign_demo.csv
+```
+
+Lệnh trên chỉ đọc file, không thực thi file.
+
+## Dự đoán một mẫu mới
+
+Mẫu mới cần một file đầu vào và đúng một dòng đặc trưng động đã thu từ sandbox:
+
+```bash
+python du_doan_mau_moi.py \
+  --file ../samples/safe-test/04_email_attachment_scenario.ps1 \
+  --dynamic-csv examples/dynamic_email_example.csv
+```
+
+Đây là điểm nối đầy đủ:
+
+```text
+file mới -> static extractor
+log sandbox -> dynamic CSV
+hai nguồn -> mô hình kết hợp -> dự đoán
+```
+
+## Kết quả chính
+
+| Cấu hình | Feature | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Chỉ tĩnh | 17 | 94,00% | 93,90% |
+| Chỉ động | 14 | 97,50% | 97,52% |
+| Kết hợp | 31 | 98,50% | 98,50% |
+
+Kết quả chi tiết:
 
 ```text
 results/so_sanh_mo_hinh.csv
@@ -80,22 +165,22 @@ results/ma_tran_nham_lan_ket_hop.png
 results/do_quan_trong_dac_trung.csv
 results/do_quan_trong_dac_trung.png
 results/du_doan_3_kich_ban.csv
+results/static_pe_benign_demo.csv
 results/tong_ket_ml.txt
-models/random_forest_ket_hop.joblib
 ```
 
-## Cách trình bày
+Các model được sinh khi chạy pipeline:
 
-> Nhóm huấn luyện cùng một thuật toán Random Forest trên ba nhóm đầu vào để kiểm chứng vai trò của việc kết hợp đặc trưng. Đặc trưng tĩnh mô tả dấu hiệu của tệp và ngữ cảnh phát tán; đặc trưng động mô tả hành vi mạng, tiến trình, Registry và tác động hệ thống tệp. Mô hình kết hợp tận dụng cả hai nguồn thông tin và được dùng để dự đoán ba mẫu quan sát từ lab.
+```text
+models/random_forest_chi_dac_trung_tinh.joblib
+models/random_forest_chi_dac_trung_dong.joblib
+models/random_forest_ket_hop_tinh_dong.joblib
+```
 
-## Giới hạn bắt buộc phải nói
+## Phạm vi phát biểu đúng
 
-> Dataset huấn luyện của nhóm là dữ liệu mô phỏng có biến thiên, phù hợp để chứng minh pipeline kỹ thuật nhưng chưa đủ để khẳng định hiệu năng ngoài thực tế. Muốn đánh giá sản phẩm triển khai thật cần bổ sung mẫu PE lành tính/mã độc từ nguồn hợp lệ, chia tập theo họ malware và kiểm thử trên dữ liệu chưa từng xuất hiện.
+**Đã làm:** pipeline static, dynamic, ghép feature, train/test, đánh giá, dự
+đoán và đọc PE tĩnh.
 
-Đọc thêm:
-
-- `HUONG_DAN_CHAY_ML_TREN_UBUNTU.md`: quy trình chạy, kết quả cần thấy, ảnh cần
-  chụp và nội dung có thể đưa vào Word.
-- `GIAI_THICH_ML_CHO_NGUOI_MOI.md`: giải thích các khái niệm Machine Learning
-  từ đầu.
-- `KET_QUA_ML.md`: bảng kết quả và phần diễn giải ngắn gọn.
+**Chưa làm:** benchmark malware thật, kiểm chứng chữ ký số, tự động hóa toàn bộ
+telemetry động, giao diện web và đánh giá triển khai thực tế.

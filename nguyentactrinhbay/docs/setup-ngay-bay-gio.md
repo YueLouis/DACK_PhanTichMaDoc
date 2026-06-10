@@ -1,13 +1,18 @@
-# Thiết lập ngay bây giờ
+# Thiết lập lab và trạng thái hiện tại
+
+> Cập nhật 10/06/2026: hai VM đã cấu hình xong, ba kịch bản đã chạy, INetSim đã
+> thu log, môi trường Python ML và `pefile` đã cài trên Ubuntu. Nhóm không cần
+> cài thêm công cụ để hoàn thành phạm vi hiện tại.
 
 ## Có cần cài thêm VM không?
 
 Không bắt buộc. Với phạm vi đồ án, nhóm dùng 2 VM là đủ:
 
-- **Ubuntu 20.04**: chạy INetSim, giả lập Internet, thu log mạng.
+- **Ubuntu 20.04**: chạy INetSim, trích xuất static và chạy Machine Learning.
 - **Windows 10 x64**: sandbox/nạn nhân để chạy mẫu, thu log tiến trình/file/registry/mạng.
 
-Các VM khác như Kali, Wazuh, ELK, Windows thứ hai chỉ là mở rộng. Nhóm chưa cần mở rộng nếu chưa nắm chắc luồng xử lý chính.
+Các VM khác như Kali, Wazuh, ELK hoặc Windows thứ hai chỉ là mở rộng và không
+cần cho sản phẩm hiện tại.
 
 ## Thứ tự làm đề xuất
 
@@ -38,9 +43,9 @@ Việc cần kiểm tra:
 - Windows nằm cùng VMnet với Ubuntu.
 - Windows ping được Ubuntu.
 - DNS/Gateway của Windows trỏ về Ubuntu nếu muốn mọi request đi qua INetSim.
-- Đã cài hoặc chuẩn bị cài công cụ quan sát hành vi.
+- Có PowerShell và ba script kịch bản.
 
-Công cụ nên có:
+Các công cụ mở rộng, **không bắt buộc và không dùng để tạo kết quả hiện tại**:
 
 - Sysmon.
 - Procmon.

@@ -1,55 +1,108 @@
 # Giải thích Machine Learning từ đầu bằng đồ án nhóm 05
 
-## 1. Machine Learning trong đồ án này làm gì?
+## 1. Bản chất đề tài
 
-Machine Learning không trực tiếp chạy malware và cũng không thay thế quá trình phân tích. Nó nhận **bảng đặc trưng** đã được tạo từ phân tích tĩnh và động, sau đó dự đoán mẫu thuộc nhóm nào.
-
-```text
-Mẫu hoặc kịch bản
-  -> phân tích tĩnh
-  -> phân tích động
-  -> một dòng số liệu
-  -> mô hình
-  -> lớp dự đoán + xác suất
-```
-
-Ví dụ kịch bản email được biểu diễn thành một dòng:
+Đề tài không yêu cầu Machine Learning tự chạy hay tự phân tích malware từ đầu
+đến cuối. Trước tiên nhóm phải chuyển kết quả phân tích thành các con số:
 
 ```text
-double_extension       = 1
-dropped_file_count     = 4
-dns_query_count        = 3
-http_request_count     = 3
-registry_write_count   = 4
-fake_exfil_bytes       = 196
-nhãn                   = email_dropper
+File
+  -> static features
+
+Hành vi trong sandbox
+  -> dynamic features
+
+Static + Dynamic
+  -> một dòng dữ liệu
+  -> mô hình Machine Learning
+  -> nhãn dự đoán
 ```
 
-Mô hình không nhìn ảnh PowerShell hay đọc câu giải thích của nhóm. Nó chỉ nhìn các con số.
+Mô hình chỉ nhìn bảng số. Nó không nhìn ảnh PowerShell, không đọc Word và không
+tự hiểu log thô nếu nhóm chưa chuyển log thành feature.
 
-## 2. Mẫu, đặc trưng và nhãn
+## 2. Static feature là gì?
+
+Static feature là thông tin lấy từ file mà **không chạy file**.
+
+Ví dụ từ mẫu Email:
+
+```text
+file_size_bytes                    = 5474
+byte_entropy                       = 5.219825
+line_count                         = 131
+string_count                       = 104
+url_count                          = 3
+suspicious_extension_token_count   = 9
+network_token_count                = 9
+registry_token_count               = 10
+```
+
+Các số này được chương trình đọc trực tiếp từ
+`04_email_attachment_scenario.ps1`.
+
+Khi file là PE như `.exe` hoặc `.dll`, chương trình còn có thể đọc số section,
+DLL import, hàm import và section executable. Chương trình chỉ parse cấu trúc,
+không khởi chạy file.
+
+## 3. Dynamic feature là gì?
+
+Dynamic feature mô tả những gì xảy ra khi mẫu hoặc kịch bản được chạy trong
+môi trường cách ly.
+
+Ví dụ kịch bản Email:
+
+```text
+dropped_file_count           = 4
+dns_query_count              = 3
+http_request_count           = 3
+process_create_count         = 1
+registry_write_count         = 4
+persistence_artifact_count   = 1
+fake_exfil_bytes             = 196
+```
+
+Nguồn của chúng là artifact trên Windows và log DNS/HTTP từ Ubuntu INetSim.
+
+## 4. Ghép hai nhóm như thế nào?
+
+Hai bảng đều có `sample_id`.
+
+```text
+du_lieu_tinh_quan_sat.csv
+OBS_EMAIL_001 + 17 static features
+
+du_lieu_dong_quan_sat.csv
+OBS_EMAIL_001 + 14 dynamic features
+```
+
+`tao_bang_quan_sat.py` ghép hai dòng có cùng `sample_id`:
+
+```text
+OBS_EMAIL_001 + 17 static + 14 dynamic
+```
+
+Đây chính là phần “kết hợp Static and Dynamic Features” trong tên đề tài.
+
+## 5. Mẫu, feature và label
 
 ### Mẫu
 
-Một mẫu là một đối tượng cần phân tích. Trong dataset, mỗi mẫu là một dòng.
+Một mẫu là một đối tượng cần phân loại. Trong CSV, mỗi mẫu là một dòng.
 
-Ví dụ:
+### Feature
 
-- Một lần chạy email dropper.
-- Một lần phát hiện USB worm.
-- Một lần quan sát ransomware.
-- Một chương trình lành tính.
+Feature là thuộc tính số mô tả mẫu. Hệ thống dùng 31 feature:
 
-### Đặc trưng
+- 17 static.
+- 14 dynamic.
 
-Đặc trưng là thuộc tính đo được của mẫu.
+SHA-256 được lưu để nhận diện file nhưng không đưa vào huấn luyện. Nếu đưa hash
+vào, mô hình dễ ghi nhớ từng file thay vì học hành vi.
 
-- Đặc trưng tĩnh: quan sát mà chưa cần chạy mẫu.
-- Đặc trưng động: chỉ xuất hiện khi mẫu được thực thi hoặc mô phỏng.
+### Label
 
-### Nhãn
-
-Nhãn là đáp án đúng dùng để dạy mô hình:
+Label là đáp án đúng dùng để dạy mô hình:
 
 ```text
 benign
@@ -58,48 +111,43 @@ usb_worm
 ransomware_wiper
 ```
 
-Đây là bài toán **học có giám sát** vì dữ liệu huấn luyện đã có đáp án.
+Vì dataset đã có label nên đây là supervised learning, tức học có giám sát.
 
-## 3. Train và test khác nhau thế nào?
+## 6. Train và test
 
-Dataset có 800 mẫu:
+Dataset có 800 mẫu mô phỏng:
 
-- 600 mẫu dùng để huấn luyện.
-- 200 mẫu dùng để kiểm thử.
+- 600 mẫu train để mô hình học.
+- 200 mẫu test để kiểm tra sau khi học.
 
-Mô hình chỉ được học từ 600 mẫu. Sau đó nó phải dự đoán 200 mẫu chưa nhìn thấy.
+Mô hình không được học trước 200 mẫu test. `stratify` giữ cho mỗi lớp có cùng
+tỷ lệ trong train và test.
 
-Nếu đánh giá trên chính dữ liệu huấn luyện, mô hình có thể chỉ ghi nhớ dữ liệu. Kết quả như vậy không chứng minh khả năng khái quát.
+Ba mẫu `OBS_EMAIL_001`, `OBS_USB_001` và `OBS_RANSOM_001` không nằm trong 200
+mẫu test. Chúng được dùng riêng để trình diễn dự đoán từ kết quả lab.
 
-Nhóm dùng `stratify` để tập train và test đều giữ tỷ lệ bốn lớp tương đương nhau.
+## 7. Random Forest là gì?
 
-## 4. Random Forest là gì?
-
-### Decision Tree
-
-Một cây quyết định đặt các câu hỏi dạng:
+Một Decision Tree hỏi các câu dạng:
 
 ```text
-file_rename_count > 20?
-  Có  -> có thể là ransomware
-  Không -> xét tiếp network_share_copy_count
+impact_token_count có lớn không?
+file_overwrite_count có nhiều không?
+network_share_copy_count có xuất hiện không?
 ```
 
-Một cây riêng lẻ dễ học quá sát dữ liệu.
+Một cây riêng lẻ dễ học quá sát dữ liệu. Random Forest tạo 400 cây trên những
+phần dữ liệu và feature khác nhau, sau đó lấy biểu quyết của cả tập cây.
 
-### Random Forest
-
-Random Forest tạo nhiều cây quyết định. Mỗi cây học trên một phần dữ liệu và một phần đặc trưng khác nhau. Kết quả cuối là biểu quyết của cả khu rừng.
-
-Ưu điểm đối với đồ án:
+Nhóm chọn Random Forest vì:
 
 - Phù hợp dữ liệu dạng bảng.
 - Học được quan hệ phi tuyến.
-- Không bắt buộc chuẩn hóa đặc trưng.
+- Không bắt buộc chuẩn hóa feature.
 - Có thể xem feature importance.
-- Dễ demo và giải thích hơn nhiều mô hình sâu.
+- Dễ giải thích khi vấn đáp.
 
-## 5. Accuracy, Precision, Recall và F1
+## 8. Accuracy, Precision, Recall và F1
 
 ### Accuracy
 
@@ -107,41 +155,32 @@ Random Forest tạo nhiều cây quyết định. Mỗi cây học trên một p
 Accuracy = số dự đoán đúng / tổng số mẫu
 ```
 
-Mô hình kết hợp dự đoán đúng 199/200 mẫu:
+Mô hình kết hợp đúng 197/200:
 
 ```text
-Accuracy = 199 / 200 = 99,5%
+Accuracy = 197 / 200 = 98,5%
 ```
-
-Accuracy dễ hiểu nhưng có thể gây hiểu nhầm nếu dữ liệu mất cân bằng.
 
 ### Precision
 
-Precision trả lời:
+Precision hỏi:
 
-> Trong các mẫu mà mô hình báo là một lớp, có bao nhiêu mẫu thật sự thuộc lớp đó?
+> Trong các mẫu mô hình báo là một lớp, bao nhiêu mẫu thực sự thuộc lớp đó?
 
-Precision thấp nghĩa là có nhiều cảnh báo nhầm.
+Precision thấp tạo nhiều cảnh báo nhầm.
 
 ### Recall
 
-Recall trả lời:
+Recall hỏi:
 
 > Trong tất cả mẫu thật sự thuộc một lớp, mô hình bắt được bao nhiêu?
 
-Đối với malware, Recall rất quan trọng. Recall thấp đồng nghĩa malware thật có thể bị bỏ sót.
-
-Trong kết quả nhóm:
-
-```text
-ransomware_wiper recall = 49 / 50 = 98%
-```
-
-Một mẫu ransomware bị bỏ sót.
+Recall rất quan trọng trong malware detection. Malware bị dự đoán thành benign
+là false negative và có thể bị hệ thống bỏ qua.
 
 ### F1-score
 
-F1 là trung bình điều hòa giữa Precision và Recall. Nó chỉ cao khi cả hai cùng tốt.
+F1 cân bằng Precision và Recall:
 
 ```text
 F1 = 2 * Precision * Recall / (Precision + Recall)
@@ -149,123 +188,131 @@ F1 = 2 * Precision * Recall / (Precision + Recall)
 
 ### Macro F1
 
-Macro F1 tính F1 riêng cho từng lớp rồi lấy trung bình. Mỗi lớp có trọng số ngang nhau, không phụ thuộc lớp nào có nhiều mẫu hơn.
+Macro F1 tính F1 cho từng lớp rồi lấy trung bình. Mỗi lớp có trọng số ngang
+nhau, phù hợp khi muốn quan tâm đều tới bốn lớp.
 
-## 6. Ma trận nhầm lẫn
+## 9. Đọc ma trận nhầm lẫn
 
-Ma trận nhầm lẫn có:
+- Hàng là nhãn thực tế.
+- Cột là nhãn dự đoán.
+- Đường chéo là dự đoán đúng.
 
-- Hàng: nhãn thực tế.
-- Cột: nhãn mô hình dự đoán.
+Kết quả cấu hình kết hợp:
 
-Các ô trên đường chéo là dự đoán đúng.
-
-Kết quả mô hình kết hợp:
-
-| Nhãn thực tế | Đúng | Sai |
+| Lớp thực tế | Đúng | Sai |
 | --- | ---: | ---: |
-| Benign | 50 | 0 |
-| Email dropper | 50 | 0 |
-| USB worm | 50 | 0 |
-| Ransomware/wiper | 49 | 1 |
+| `benign` | 50 | 0 |
+| `email_dropper` | 48 | 2 |
+| `ransomware_wiper` | 50 | 0 |
+| `usb_worm` | 49 | 1 |
 
-Mẫu ransomware bị dự đoán thành benign là **false negative**. Trong an toàn thông tin, đây là lỗi đáng lo hơn false positive vì hệ thống đã bỏ qua một mối đe dọa.
+Một Email bị nhầm thành benign, một Email bị nhầm thành USB Worm và một USB Worm
+bị nhầm thành benign.
 
-## 7. Tại sao phải kết hợp tĩnh và động?
+## 10. Vì sao kết hợp tĩnh và động?
 
-Kết quả nhóm:
+| Đầu vào | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| Chỉ tĩnh | 94,00% | 93,90% |
+| Chỉ động | 97,50% | 97,52% |
+| Kết hợp | 98,50% | 98,50% |
 
-| Đầu vào | Macro F1 |
-| --- | ---: |
-| Chỉ tĩnh | 81,44% |
-| Chỉ động | 97,53% |
-| Kết hợp | 99,50% |
+Static nhanh và không cần chạy file, nhưng có thể bị obfuscation che giấu.
+Dynamic thấy hành vi thực tế, nhưng malware có thể trì hoãn hoặc né sandbox.
+Hai nguồn bổ sung thông tin cho nhau.
 
-Đặc trưng tĩnh phát hiện được:
+Trong dataset nhóm, kết hợp tốt hơn mỗi nguồn riêng. Đây là bằng chứng thực
+nghiệm cho ý tưởng đề tài ở mức proof-of-concept.
 
-- Phần mở rộng kép.
-- Tên tệp đáng ngờ.
-- `autorun.inf`.
-- Shortcut và marker thực thi.
+## 11. Feature importance
 
-Nhưng một tệp có thể được đặt tên bình thường để né phân tích tĩnh.
+Năm feature quan trọng nhất:
 
-Đặc trưng động phát hiện được:
+1. `fake_exfil_bytes`
+2. `suspicious_extension_token_count`
+3. `impact_token_count`
+4. `registry_token_count`
+5. `network_share_copy_count`
 
-- DNS và HTTP.
-- Ghi Registry.
-- Thả tệp và tạo tiến trình.
-- Sao chép sang share.
-- Ghi đè và đổi tên hàng loạt.
+Danh sách có cả feature tĩnh lẫn động. Tuy nhiên, importance không phải quan hệ
+nhân quả và không có nghĩa chỉ cần một feature là đủ kết luận malware.
 
-Nhưng malware có thể trì hoãn hành vi hoặc không chạy đúng trong sandbox.
-
-Kết hợp hai nguồn giúp một nhóm đặc trưng bù cho điểm yếu của nhóm còn lại.
-
-## 8. Feature importance có nghĩa gì?
-
-Feature importance cho biết đặc trưng nào được Random Forest sử dụng nhiều để giảm sự lẫn lộn giữa các lớp.
-
-Nó **không có nghĩa quan hệ nhân quả**. Ví dụ `fake_exfil_bytes` quan trọng không có nghĩa chỉ cần giá trị này là đủ kết luận mẫu độc hại.
-
-Trong dataset nhóm, các đặc trưng nổi bật gồm:
-
-- Số byte dữ liệu staging.
-- Số lần sao chép qua network share.
-- Số tệp bị ghi đè.
-- Số tên tệp đáng ngờ.
-- Số marker thực thi.
-
-Danh sách có cả tĩnh và động, phù hợp với mục tiêu đề tài.
-
-## 9. Xác suất dự đoán phải hiểu thế nào?
+## 12. Xác suất dự đoán
 
 Ví dụ:
 
 ```text
-OBS_USB_001 -> usb_worm: 98,92%
+OBS_USB_001 -> usb_worm: 98,85%
 ```
 
-Nghĩa là trong tập hợp các cây của Random Forest, phần lớn cây bỏ phiếu cho lớp `usb_worm`.
+Nghĩa là phần lớn cây trong Random Forest bỏ phiếu cho `usb_worm` trên cách biểu
+diễn hiện tại. Đây không phải xác suất tuyệt đối rằng ngoài đời file chắc chắn
+98,85% là malware.
 
-Đây là độ tin cậy nội bộ của mô hình trên cách biểu diễn hiện tại, không phải xác suất tuyệt đối rằng ngoài đời mẫu đó chắc chắn 98,92% là malware.
+## 13. Kiểm thử PE có ý nghĩa gì?
 
-## 10. Vì sao kết quả cao nhưng vẫn phải thận trọng?
+Nhóm đưa một file `notepad.exe` lành tính vào bộ trích xuất tĩnh và thu được:
 
-Dataset huấn luyện là dữ liệu mô phỏng có quy luật rõ. Vì vậy các lớp dễ phân biệt hơn dữ liệu thật.
+```text
+7 sections
+50 DLL imports
+315 imported functions
+1 executable section
+```
 
-Kết quả `99,5%` chứng minh:
+Điều này chứng minh chương trình có khả năng parse PE mà không chạy file.
 
-- Code chạy đúng.
-- Có thể huấn luyện, kiểm thử và dự đoán.
-- Kết hợp tĩnh và động có lợi trên dataset minh họa.
+`pe_has_digital_signature=0` chỉ nói không phát hiện Security Directory nhúng.
+Nó không khẳng định file chưa được ký theo mọi cơ chế và tuyệt đối không phải
+dấu hiệu kết luận malware.
+
+## 14. Vì sao kết quả cao nhưng chưa phải sản phẩm thực tế?
+
+Dataset huấn luyện được sinh mô phỏng từ bốn hồ sơ có quy luật. Dữ liệu thực tế
+phức tạp hơn, có nhiều họ malware, packer, obfuscation, nhiễu và kỹ thuật né
+sandbox.
+
+Kết quả 98,5% chứng minh:
+
+- Code và pipeline chạy đúng.
+- Static và dynamic đã được ghép thật.
+- Có thể huấn luyện, đánh giá và dự đoán.
+- Kết hợp tốt hơn hai nguồn riêng trên dataset hiện tại.
 
 Kết quả không chứng minh:
 
-- Bắt được 99,5% malware ngoài thực tế.
-- Chống được kỹ thuật né sandbox.
-- Tổng quát cho mọi họ malware.
+- Bắt được 98,5% malware ngoài thực tế.
+- Chống được mọi kỹ thuật né tránh.
+- Mọi file không có chữ ký đều là malware.
 
-Nói đúng giới hạn làm báo cáo đáng tin hơn, không làm đồ án yếu đi.
+## 15. Câu trả lời khi thầy hỏi
 
-## 11. Các câu thầy có thể hỏi
+### ML nằm ở đâu?
 
-### Vì sao chọn Random Forest?
+> ML nhận 31 feature đã ghép, học mối liên hệ giữa feature và bốn nhãn, rồi dự
+> đoán một mẫu mới.
 
-Vì dữ liệu là bảng gồm nhiều đặc trưng đếm và nhị phân; Random Forest phù hợp với quan hệ phi tuyến, ít yêu cầu tiền xử lý và có feature importance để giải thích.
+### Static có thật sự lấy từ file không?
 
-### Vì sao Recall quan trọng?
+> Có. Script đọc byte trực tiếp để lấy entropy, string, URL và token. Với PE,
+> script dùng `pefile` để đọc sections và imports. File không được thực thi.
 
-Vì Recall đo tỷ lệ malware thật được phát hiện. Recall thấp tạo false negative, khiến malware bị hệ thống bỏ sót.
+### Dynamic đến từ đâu?
 
-### Vì sao không chỉ dùng đặc trưng động?
+> Dynamic đến từ artifact Windows và log INetSim của ba kịch bản trong mạng
+> Host-only.
 
-Động có kết quả tốt nhưng có thể thất bại nếu malware không kích hoạt trong sandbox. Đặc trưng tĩnh cung cấp tín hiệu bổ sung trước khi thực thi.
+### Vì sao không huấn luyện bằng ba kịch bản?
 
-### 99,5% có đáng tin ngoài thực tế không?
+> Ba dòng không đủ để huấn luyện. Chúng được dùng làm mẫu quan sát; phần train
+> dùng 800 mẫu mô phỏng cân bằng để chứng minh pipeline.
 
-Không thể kết luận như vậy. Đây là kết quả proof-of-concept trên dataset mô phỏng; cần dataset malware thật, chia theo họ và kiểm thử độc lập để đánh giá triển khai.
+### Có cần giao diện web không?
 
-### Ba kịch bản nằm ở đâu trong ML?
+> Không bắt buộc. Pipeline dòng lệnh đã có input, xử lý, model và output. Web
+> chỉ là lớp giao diện mở rộng.
 
-Ba kịch bản tạo ba mẫu quan sát `OBS_EMAIL_001`, `OBS_USB_001` và `OBS_RANSOM_001`. Mô hình không học ba mẫu này mà dùng chúng để demo dự đoán sau khi huấn luyện.
+### Accuracy 98,5% có áp dụng ngoài thực tế không?
+
+> Chưa. Đây là kết quả proof-of-concept trên dữ liệu mô phỏng; cần tập PE thật
+> hợp lệ và đánh giá độc lập để kết luận triển khai.

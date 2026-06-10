@@ -1,44 +1,94 @@
 # Đồ án cuối kỳ - Phân tích mã độc
 
-## Chủ đề 23: Hệ thống học máy kết hợp đặc trưng tĩnh và đặc trưng động
+## Chủ đề 23
 
-Nhóm 05 xây dựng lab phân tích mã độc theo hướng kết hợp:
+**Một hệ thống Machine Learning kết hợp Static and Dynamic Features**
 
-- **Đặc trưng tĩnh/ngữ cảnh**: phần mở rộng kép, tên file đáng ngờ, `autorun.inf`, shortcut, script marker và binary marker.
-- **Đặc trưng động**: DNS/HTTP, tiến trình, file, registry, persistence, số lượng file bị tác động, timeline hành vi.
+Nhóm 05 xây dựng một proof-of-concept gồm đủ chuỗi xử lý:
 
-Điểm chốt của bản hiện tại: nhóm chỉ giữ **3 kịch bản chính**, nhưng nâng thành các case có tác động rõ ràng hơn. Các kịch bản này **không phá VM thật**, nhưng tạo đủ artifact để phân tích như incident thật.
+```text
+File đầu vào
+  -> trích xuất đặc trưng tĩnh, không thực thi file
+  -> thu thập đặc trưng động từ Windows sandbox và Ubuntu INetSim
+  -> ghép hai nhóm đặc trưng theo sample_id
+  -> huấn luyện Random Forest
+  -> đánh giá và dự đoán lớp
+```
 
-## Lab nhóm 05
+Hệ thống phân loại bốn lớp:
+
+- `benign`
+- `email_dropper`
+- `usb_worm`
+- `ransomware_wiper`
+
+## Trạng thái sản phẩm
+
+### Đã làm và đã chạy
+
+- Lab hai VM cô lập bằng VMnet5 Host-only.
+- Ba kịch bản an toàn: Email Dropper, USB Worm và Ransomware/Wiper.
+- Thu thập artifact file, Registry, timeline, DNS và HTTP.
+- Trích xuất 17 đặc trưng tĩnh trực tiếp từ file mà không chạy file.
+- Nhập 14 đặc trưng động từ kết quả sandbox.
+- Ghép tĩnh và động thành 31 đặc trưng theo `sample_id`.
+- Huấn luyện và so sánh ba cấu hình Random Forest.
+- Dự đoán ba mẫu quan sát từ lab.
+- Có chương trình nhận một file mới, ghép với một dòng đặc trưng động và dự đoán.
+
+### Đã kiểm thử hỗ trợ PE
+
+Bộ trích xuất tĩnh đã được thử với một bản `notepad.exe` lành tính trên Ubuntu.
+File chỉ được đọc, không được thực thi. Kết quả:
+
+| Thuộc tính | Giá trị |
+| --- | ---: |
+| Nhận diện PE | 1 |
+| PE sections | 7 |
+| DLL imports | 50 |
+| Imported functions | 315 |
+| Executable sections | 1 |
+| Embedded Security Directory | 0 |
+
+Giá trị chữ ký bằng `0` chỉ có nghĩa công cụ không thấy chữ ký nhúng trong
+Security Directory của file được kiểm thử. Nó **không** có nghĩa file là mã độc
+và cũng không phải kết quả xác minh độ tin cậy của chứng thư.
+
+### Chưa làm và giới hạn
+
+- Không dùng malware thật và không phát tán mã độc.
+- Không xây dựng bộ benchmark PE lành tính/mã độc quy mô lớn.
+- Không xác minh chuỗi tin cậy của chữ ký số.
+- Không thu thập tự động Sysmon, Procmon hoặc PCAP.
+- Không có giao diện web; hệ thống hiện là pipeline dòng lệnh trên Ubuntu.
+- Dataset huấn luyện là dữ liệu mô phỏng có biến thiên, không đại diện cho độ
+  chính xác ngoài thực tế.
+
+## Kiến trúc lab
 
 ```text
 Máy host
   |
-  | VMnet5 - host-only - 192.168.5.0/24
+  | VMnet5 Host-only - 192.168.5.0/24
   |
   +-- Ubuntu 20.04 - 192.168.5.10
-  |     INetSim: DNS/HTTP/HTTPS/FTP/SMTP
+  |     INetSim + Python + Machine Learning
   |
   +-- Windows 10 x64 - 192.168.5.20
-        Sandbox chạy kịch bản
+        Sandbox chạy ba kịch bản an toàn
 ```
 
-Trước khi chạy kịch bản:
+Hai VM hiện đã đủ cho phạm vi đồ án. Không cần cài thêm máy ảo.
 
-- Windows phải tắt NAT/VMnet8 nếu đang trình diễn malware thật hoặc mô phỏng hành vi malware.
-- Ubuntu INetSim phải chạy trên `192.168.5.10`.
-- Windows DNS trỏ về `192.168.5.10`.
-- Đã có snapshot sạch cho cả Ubuntu và Windows.
+## Ba kịch bản thực nghiệm
 
-## Ba kịch bản nặng đô đã chốt
+| STT | Kịch bản | Bằng chứng chính |
+| --- | --- | --- |
+| 1 | Email Dropper nhiều giai đoạn | Tệp giả dạng, dropped artifacts, HKCU Run marker, DNS/HTTP C2 giả lập, fake exfil |
+| 2 | USB Worm và lateral copy | `autorun.inf`, tên tệp lừa đảo, shortcut marker, sao chép sang share mô phỏng, beacon INetSim |
+| 3 | Ransomware/Wiper impact | Tạo, ghi đè và đổi tên 90 tệp giả lập, ransom note, hash trước/sau, marker phá backup |
 
-| STT | Kịch bản | Mức độ | Hành vi chính |
-| --- | --- | --- | --- |
-| 1 | Email dropper nhiều giai đoạn | Cao | File `.pdf.exe`, dropped artifacts, fake exfil, C2 DNS/HTTP, HKCU Run persistence marker |
-| 2 | USB worm/lateral copy | Cao | `autorun.inf`, file lừa đảo, copy sang network share giả lập, beacon INetSim, registry scan result |
-| 3 | Ransomware/wiper impact | Rất cao | Tạo 90 file giả lập, ghi hash trước/sau, overwrite + rename `.locked.demo`, ransom note, marker xóa backup |
-
-Script tương ứng:
+Các script chỉ tác động dữ liệu giả lập trong `%TEMP%`:
 
 ```powershell
 .\04_email_attachment_scenario.ps1
@@ -46,98 +96,95 @@ Script tương ứng:
 .\06_ransomware_like_early_detection.ps1
 ```
 
-Script dọn dẹp:
+## Đặc trưng Machine Learning
 
-```powershell
-.\99_cleanup_safe_tests.ps1
-```
+### 17 đặc trưng tĩnh
 
-## Vì sao nhìn “nặng đô” hơn?
+Nhóm chung:
 
-Các script mới không chỉ in log đơn giản. Mỗi kịch bản tạo:
+- Kích thước, entropy, tỷ lệ byte in được, số dòng và số chuỗi.
+- Số URL và token liên quan phần mở rộng đáng ngờ.
+- Token mạng, Registry, thao tác file và tác động phá hoại.
 
-- File artifact trong `%TEMP%`.
-- Timeline CSV mô tả chuỗi hành vi.
-- Feature CSV để đưa vào mô hình ML.
-- Registry mô phỏng dưới `HKCU:\Software\ANMA_Group05`.
-- Log mạng về INetSim nếu Windows trỏ DNS đúng.
-- IOC rõ ràng: domain, URL, file name, registry path, extension, note file.
+Nhóm chỉ có ý nghĩa khi đầu vào là PE:
 
-Với ransomware/wiper impact, script tạo và tác động lên **90 file giả lập** trong thư mục tạm. Đây là phần “impact” đủ mạnh để trình bày, nhưng vẫn an toàn vì không đụng dữ liệu thật.
+- `is_pe`
+- `pe_section_count`
+- `pe_import_dll_count`
+- `pe_import_function_count`
+- `pe_executable_section_count`
+- `pe_has_digital_signature`
 
-## Output chính cần chụp hình
+Các trường PE bằng `0` đối với ba script PowerShell vì chúng không phải PE.
 
-| Kịch bản | Thư mục output |
-| --- | --- |
-| Email dropper | `%TEMP%\ANMA_Group05_EmailAttachment` |
-| USB worm | `%TEMP%\ANMA_Group05_USB_Sim` |
-| Ransomware/wiper | `%TEMP%\ANMA_Group05_RansomwareLike` |
+### 14 đặc trưng động
 
-Trong mỗi thư mục cần chụp:
+- DNS, HTTP, process, Registry và persistence.
+- Số file được thả, tạo, ghi đè và đổi tên.
+- Sao chép qua network share.
+- Ransom note, marker lệnh phá hoại và số thư mục bị tác động.
+- Số byte dữ liệu staging giả lập.
 
-- File `features_*.csv`.
-- File `timeline_*.csv`.
-- Artifact được tạo ra.
-- PowerShell báo kịch bản chạy xong.
+SHA-256 được lưu làm metadata nhận diện mẫu, không đưa vào huấn luyện để tránh
+mô hình ghi nhớ file.
 
-Trên Ubuntu cần chụp:
+## Kết quả mới nhất
 
-```bash
-sudo grep -Ei "group05|invoice|usb-sync|api-checkin|cdn-invoice" /var/log/inetsim/service.log | tail -n 80
-```
+Dataset proof-of-concept có 800 mẫu cân bằng, chia 600 mẫu train và 200 mẫu
+test:
 
-## Đặc trưng đưa vào ML
+| Cấu hình | Số đặc trưng | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Chỉ tĩnh | 17 | 94,00% | 93,90% |
+| Chỉ động | 14 | 97,50% | 97,52% |
+| Kết hợp tĩnh + động | 31 | **98,50%** | **98,50%** |
 
-| Nhóm | Đặc trưng |
-| --- | --- |
-| Tĩnh/ngữ cảnh | `double_extension`, `suspicious_name_count`, `autorun_present`, `lnk_artifact_count`, `script_marker_count`, `binary_marker_count` |
-| Mạng | `dns_query_count`, `http_request_count`, `fake_exfil_bytes` |
-| Host behavior | `process_create_count`, `dropped_file_count`, `registry_write_count`, `persistence_artifact_count`, `network_share_copy_count` |
-| Impact | `file_create_count`, `file_overwrite_count`, `file_rename_count`, `note_file_created`, `destructive_command_marker_count`, `impacted_directory_count` |
-| Nhãn | `benign`, `email_dropper`, `usb_worm`, `ransomware_wiper` |
+Mô hình kết hợp dự đoán đúng `197/200` mẫu kiểm thử.
 
-## Machine Learning đã hoàn thành
-
-Nhóm dùng Random Forest để so sánh ba cấu hình trên dataset proof-of-concept gồm 800 mẫu mô phỏng có biến thiên:
-
-| Cấu hình | Accuracy | Macro F1 |
-| --- | ---: | ---: |
-| Chỉ đặc trưng tĩnh/ngữ cảnh | 81,50% | 81,44% |
-| Chỉ đặc trưng động | 97,50% | 97,53% |
-| Kết hợp tĩnh và động | **99,50%** | **99,50%** |
-
-Mô hình kết hợp dự đoán đúng ba mẫu quan sát từ lab:
+Ba mẫu quan sát từ lab:
 
 | Mẫu | Dự đoán | Xác suất lớp được chọn |
 | --- | --- | ---: |
-| Email attachment | `email_dropper` | 96,90% |
-| USB suspicious file | `usb_worm` | 98,92% |
-| Ransomware impact | `ransomware_wiper` | 100,00% |
+| `OBS_EMAIL_001` | `email_dropper` | 98,38% |
+| `OBS_USB_001` | `usb_worm` | 98,85% |
+| `OBS_RANSOM_001` | `ransomware_wiper` | 100,00% |
 
-Chạy trên Ubuntu:
+Các chỉ số trên chỉ đánh giá pipeline proof-of-concept trên dữ liệu mô phỏng.
+
+## Chạy trên Ubuntu
 
 ```bash
 cd ~/anma-ml/machine_learning
+source ~/anma-ml/.venv/bin/activate
 ./chay_toan_bo.sh
 ```
 
-Kết quả, biểu đồ và phần giải thích nằm trong `machine_learning/`.
+Pipeline tự động:
 
-> Lưu ý: các chỉ số trên đánh giá pipeline proof-of-concept trên dataset mô phỏng, không phải độ chính xác trên malware ngoài thực tế.
+1. Đọc file và tạo `du_lieu_tinh_quan_sat.csv`.
+2. Ghép với `du_lieu_dong_quan_sat.csv`.
+3. Tạo dataset huấn luyện mô phỏng.
+4. Huấn luyện, đánh giá và lưu ba mô hình.
+5. Dự đoán ba mẫu quan sát.
 
 ## Tài liệu quan trọng
 
-| Tài liệu | Mục đích |
+| Tài liệu | Nội dung |
 | --- | --- |
-| `nguyentactrinhbay/docs/giai-thich-de-tai.md` | Giải thích khái niệm và trả lời vấn đáp |
-| `nguyentactrinhbay/docs/kich-ban-chot-nhom05.md` | Bản chốt 3 kịch bản nặng đô |
-| `nguyentactrinhbay/docs/huong-dan-xem-ket-qua.md` | Xem output trên Windows/Ubuntu |
-| `nguyentactrinhbay/docs/network-plan-group05.md` | Kế hoạch mạng nhóm 05 |
-| `samples/safe-test/README.md` | Hướng dẫn chạy 3 script |
-| `machine_learning/README.md` | Hướng dẫn chạy phần Machine Learning |
-| `machine_learning/KET_QUA_ML.md` | Kết quả, biểu đồ và kết luận ML |
-| `machine_learning/GIAI_THICH_ML_CHO_NGUOI_MOI.md` | Giải thích ML từ đầu bằng số liệu nhóm 05 |
+| `machine_learning/DOI_CHIEU_DE_TAI_23.md` | Đối chiếu yêu cầu đề tài với phần đã triển khai |
+| `machine_learning/README.md` | Cấu trúc và cách chạy pipeline |
+| `machine_learning/KET_QUA_ML.md` | Kết quả và cách diễn giải |
+| `machine_learning/GIAI_THICH_ML_CHO_NGUOI_MOI.md` | Giải thích ML từ đầu |
+| `machine_learning/HUONG_DAN_CHAY_ML_TREN_UBUNTU.md` | Các bước chạy và ảnh cần chụp |
+| `nguyentactrinhbay/docs/kich-ban-chot-nhom05.md` | Ba kịch bản thực nghiệm |
 
-## Câu nói khi thuyết trình
+## Câu chốt khi thuyết trình
 
-> Nhóm em xây dựng impact simulation có kiểm soát cho ba hướng tấn công: email dropper, USB worm và ransomware/wiper. Kết quả được chuyển thành đặc trưng tĩnh/ngữ cảnh và đặc trưng động. Nhóm dùng Random Forest để so sánh ba cấu hình đầu vào; mô hình kết hợp đạt Macro F1 99,50% trên dataset mô phỏng và dự đoán đúng cả ba mẫu quan sát từ lab. Kết quả chứng minh pipeline kỹ thuật, còn giới hạn là chưa đánh giá trên tập malware thực tế độc lập.
+> Nhóm em đã xây dựng một proof-of-concept Machine Learning kết hợp 17 đặc
+> trưng tĩnh được đọc trực tiếp từ file và 14 đặc trưng động thu từ sandbox.
+> Hai nhóm được ghép theo mã mẫu để huấn luyện Random Forest. Trên dataset mô
+> phỏng 800 mẫu, mô hình kết hợp đạt Accuracy 98,5% và Macro F1 xấp xỉ 98,5%,
+> cao hơn khi chỉ dùng riêng đặc trưng tĩnh hoặc động. Bộ trích xuất cũng đã
+> được kiểm thử đọc cấu trúc một file PE lành tính mà không thực thi. Kết quả
+> chứng minh pipeline kỹ thuật, chưa phải benchmark phát hiện malware ngoài
+> thực tế.

@@ -29,12 +29,23 @@ CONFIG_LABELS = {
 }
 
 FEATURE_LABELS = {
-    "double_extension": "Phần mở rộng kép",
-    "suspicious_name_count": "Số tên tệp đáng ngờ",
-    "autorun_present": "Có autorun.inf",
-    "lnk_artifact_count": "Số shortcut đáng ngờ",
-    "script_marker_count": "Số marker script",
-    "binary_marker_count": "Số marker thực thi",
+    "file_size_bytes": "Kích thước tệp",
+    "byte_entropy": "Entropy byte",
+    "printable_ratio": "Tỷ lệ byte in được",
+    "line_count": "Số dòng nội dung",
+    "string_count": "Số chuỗi in được",
+    "url_count": "Số URL trong tệp",
+    "suspicious_extension_token_count": "Token phần mở rộng đáng ngờ",
+    "network_token_count": "Token liên quan mạng",
+    "registry_token_count": "Token liên quan Registry",
+    "file_operation_token_count": "Token thao tác tệp",
+    "impact_token_count": "Token liên quan impact",
+    "is_pe": "Là tệp PE",
+    "pe_section_count": "Số section PE",
+    "pe_import_dll_count": "Số DLL import",
+    "pe_import_function_count": "Số hàm import",
+    "pe_executable_section_count": "Số section thực thi",
+    "pe_has_digital_signature": "Có chữ ký số",
     "dropped_file_count": "Số tệp được thả",
     "dns_query_count": "Số truy vấn DNS",
     "http_request_count": "Số yêu cầu HTTP",
@@ -186,14 +197,30 @@ def train_and_evaluate(dataset, observed, output_dir, model_dir):
         output_dir / "do_quan_trong_dac_trung.csv",
     )
 
-    joblib.dump(
-        {"model": combined_model, "features": combined_features},
-        model_dir / "random_forest_ket_hop.joblib",
-    )
+    for config_name, model in trained_models.items():
+        joblib.dump(
+            {
+                "model": model,
+                "features": FEATURE_SETS[config_name],
+                "config_name": config_name,
+            },
+            model_dir / "random_forest_{0}.joblib".format(config_name),
+        )
 
     observed_predictions = combined_model.predict(observed[combined_features])
     observed_probabilities = combined_model.predict_proba(observed[combined_features])
-    prediction_df = observed[["sample_id", "source_type", "scenario_family"]].copy()
+    metadata_columns = [
+        column
+        for column in [
+            "sample_id",
+            "source_type",
+            "scenario_family",
+            "source_file",
+            "sha256",
+        ]
+        if column in observed.columns
+    ]
+    prediction_df = observed[metadata_columns].copy()
     prediction_df = prediction_df.rename(columns={"scenario_family": "nhan_thuc_te"})
     prediction_df["du_doan"] = observed_predictions
     prediction_df["du_doan_dung"] = prediction_df["nhan_thuc_te"] == prediction_df["du_doan"]
